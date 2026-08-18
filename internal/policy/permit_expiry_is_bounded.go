@@ -12,10 +12,8 @@ func EvaluatePermitExpiryIsBounded(ctx Context) (Result, error) {
 	if ctx.StartsAt.IsZero() || ctx.EndsAt.IsZero() || ctx.Deadline.IsZero() {
 		return Result{}, fault.New(fault.CodeInvalid, "policy.permit_expiry", "window and expiry are required")
 	}
-	strictlyInside := ctx.Deadline.Before(ctx.EndsAt)
-	atBoundary := ctx.Deadline.Equal(ctx.EndsAt)
-	if !strictlyInside || atBoundary {
-		return deny("permit_expiry", "permit expiry must remain strictly inside weather window"), nil
+	if ctx.Deadline.After(ctx.EndsAt) {
+		return deny("permit_expiry", "permit expiry cannot exceed weather window"), nil
 	}
 	if ctx.Deadline.Before(ctx.StartsAt) {
 		return deny("permit_expiry", "permit expiry cannot precede weather window"), nil
